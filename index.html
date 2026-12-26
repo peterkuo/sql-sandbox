@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#2f5a4a">
+  <meta name="description" content="Zero-install offline SQL sandbox with E-commerce &amp; Campus sample databases and 50 progressive practice challenges.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SQL Sandbox — Offline SQL Practice &amp; 50 Challenges">
+  <meta property="og:description" content="Practice SELECT, JOIN, GROUP BY, CTEs, and window functions directly in your browser. Zero login, zero ads, 100% offline.">
+  <title>SQL Sandbox</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./sql-engine.js"></script>
+  <script defer src="./datasets.js"></script>
+  <script defer src="./challenges.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+            <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+            <line x1="10" y1="9.5" x2="10" y2="20"></line>
+            <line x1="3" y1="14.75" x2="21" y2="14.75"></line>
+          </svg>
+        </span>
+        <strong id="appTitle" data-text="appName">SQL Sandbox</strong>
+        <span class="version-meta" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+
+      <nav class="mode-switch" aria-label="Workspace mode">
+        <button id="modeSandbox" type="button" class="mode-btn active" aria-pressed="true" data-text="modeSandbox">Sandbox</button>
+        <button id="modeChallenges" type="button" class="mode-btn" aria-pressed="false" data-text="modeChallenges">50 Quests</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" title="Share">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V4"></path>
+            <path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path>
+            <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mobile-tabs" aria-label="View switch">
+      <button id="tabQuery" type="button" class="m-tab active" aria-pressed="true" data-text="tabQuery">Query</button>
+      <button id="tabSchema" type="button" class="m-tab" aria-pressed="false" data-text="tabSchema">Schema</button>
+      <button id="tabQuests" type="button" class="m-tab" aria-pressed="false" data-text="tabQuests">Quests</button>
+    </nav>
+
+    <div class="workspace" data-mobile-view="query" data-mode="sandbox">
+      <aside class="sidebar">
+        <div class="db-bar">
+          <label class="sr-only" for="dbSelect" data-text="dbLabel">Database</label>
+          <select id="dbSelect" aria-label="Database">
+            <option value="ecommerce" data-text="dbEcommerce">E-commerce</option>
+            <option value="campus" data-text="dbCampus">Campus</option>
+          </select>
+          <button id="resetDb" type="button" class="btn-subtle" data-text="resetDb">Reset DB</button>
+        </div>
+
+        <section id="schemaPanel" class="rail-section" aria-label="Database schema">
+          <p class="rail-hint" data-text="schemaHint">Tap a table to preview rows, or tap a column to insert it at the cursor.</p>
+          <div id="schemaList" class="schema-list"></div>
+          <div class="history-box">
+            <h3 class="rail-heading" data-text="historyTitle">Recent Queries</h3>
+            <ul id="historyList" class="history-list"></ul>
+          </div>
+        </section>
+
+        <section id="questsPanel" class="rail-section" aria-label="50 SQL challenges">
+          <div class="progress-card">
+            <div class="progress-top">
+              <span id="progressText">0 / 50 solved</span>
+              <span id="progressPct" dir="ltr">0%</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="progressBar" class="progress-fill"></div>
+            </div>
+          </div>
+          <div id="stageFilters" class="stage-filters" role="group" aria-label="Stages"></div>
+          <ul id="questList" class="quest-list"></ul>
+        </section>
+      </aside>
+
+      <main class="main-pane">
+        <section id="questCard" class="quest-card" hidden aria-label="Active challenge">
+          <div class="quest-head">
+            <div class="quest-badges">
+              <span id="questNum" class="badge badge-num" dir="ltr">#01</span>
+              <span id="questStage" class="badge badge-stage">Stage 1</span>
+              <span id="questDiff" class="badge badge-diff">Easy</span>
+              <span id="questDbTag" class="badge badge-db">E-commerce</span>
+            </div>
+            <div class="quest-nav">
+              <button id="prevQuest" type="button" class="btn-xs" data-text="prevQuest">Prev</button>
+              <button id="nextQuest" type="button" class="btn-xs" data-text="nextQuest">Next</button>
+            </div>
+          </div>
+          <h2 id="questTitle" class="quest-title"></h2>
+          <p id="questPrompt" class="quest-prompt"></p>
+          <div class="quest-helpers">
+            <button id="hintBtn" type="button" class="btn-xs" aria-expanded="false" data-text="hintBtn">Hint</button>
+            <button id="solutionBtn" type="button" class="btn-xs" aria-expanded="false" data-text="solutionBtn">Show solution</button>
+          </div>
+          <div id="hintBox" class="helper-box" hidden></div>
+          <div id="solutionBox" class="helper-box solution-box" hidden>
+            <pre id="solutionCode" dir="ltr"></pre>
+            <button id="useSolution" type="button" class="btn-xs" data-text="useSolution">Load into editor</button>
+          </div>
+          <div id="gradeBanner" class="grade-banner" hidden role="status" aria-live="polite">
+            <div class="grade-copy">
+              <strong id="gradeTitle"></strong>
+              <span id="gradeDetail"></span>
+            </div>
+            <div class="grade-actions">
+              <button id="gradeShare" type="button" class="btn-xs" hidden data-text="share">Share</button>
+              <button id="gradeNext" type="button" class="btn-xs btn-next" hidden data-text="passNext">Next challenge</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="editor-card" aria-label="SQL Editor">
+          <div class="editor-top">
+            <div class="snippet-strip" role="group" aria-label="SQL keywords">
+              <button type="button" class="chip" data-insert="SELECT ">SELECT</button>
+              <button type="button" class="chip" data-insert="FROM ">FROM</button>
+              <button type="button" class="chip" data-insert="WHERE ">WHERE</button>
+              <button type="button" class="chip" data-insert="JOIN ">JOIN</button>
+              <button type="button" class="chip" data-insert="GROUP BY ">GROUP BY</button>
+              <button type="button" class="chip" data-insert="ORDER BY ">ORDER BY</button>
+              <button type="button" class="chip" data-insert="LIMIT ">LIMIT</button>
+              <button type="button" class="chip" data-insert="WITH ">WITH</button>
+            </div>
+            <span id="editorStats" class="editor-stats" dir="ltr">0 lines</span>
+          </div>
+
+          <label class="sr-only" for="sqlInput" data-text="editorLabel">SQL Editor</label>
+          <textarea id="sqlInput" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" rows="9" placeholder="-- Write your SQL query here..."></textarea>
+
+          <div class="editor-actions">
+            <div class="actions-left">
+              <button id="formatBtn" type="button" class="btn-secondary" data-text="formatSql">Format</button>
+              <button id="exampleBtn" type="button" class="btn-secondary" data-text="loadExample">Example</button>
+              <button id="clearBtn" type="button" class="btn-ghost" data-text="clearEditor">Clear</button>
+            </div>
+            <div class="actions-right">
+              <button id="runSecondary" type="button" class="btn-secondary" hidden data-text="runSql">Run SQL</button>
+              <button id="primaryAction" type="button" class="btn-primary">Run SQL</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="results-card" aria-label="Query results">
+          <div class="results-bar">
+            <div class="results-meta">
+              <span id="resultStatus" class="result-status" role="status" aria-live="polite">Ready</span>
+              <span id="resultTime" class="result-time" dir="ltr"></span>
+            </div>
+            <div class="results-tools">
+              <div id="compareTabs" class="compare-tabs" hidden>
+                <button id="showActual" type="button" class="cmp-btn active" aria-pressed="true" data-text="tabYourOutput">Your output</button>
+                <button id="showExpected" type="button" class="cmp-btn" aria-pressed="false" data-text="tabExpected">Expected</button>
+              </div>
+              <button id="copyCsv" type="button" class="btn-xs" data-text="copyCsv">Copy CSV</button>
+            </div>
+          </div>
+
+          <div id="errorBox" class="error-box" hidden role="alert">
+            <strong id="errorMsg"></strong>
+            <span id="errorTip"></span>
+          </div>
+
+          <div id="tableWrap" class="table-wrap">
+            <table id="resultTable">
+              <thead id="resultHead"></thead>
+              <tbody id="resultBody"></tbody>
+            </table>
+          </div>
+          <p id="emptyHint" class="empty-hint" hidden></p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <section class="guide-section">
+      <h3 data-text="guideBasicsTitle">Getting started</h3>
+      <p data-md="guideBasics"></p>
+    </section>
+    <section class="guide-section">
+      <h3 data-text="guideQuestsTitle">50 practice challenges</h3>
+      <p data-md="guideQuests"></p>
+    </section>
+    <section class="guide-section">
+      <h3 data-text="guideShortcutsTitle">Shortcuts &amp; offline use</h3>
+      <p data-md="guideShortcuts"></p>
+    </section>
+    <section class="guide-section">
+      <h3 data-text="guidePrivacyTitle">Local privacy</h3>
+      <p data-md="guidePrivacy"></p>
+    </section>
+
+    <section class="backup-section">
+      <h3 data-text="backupTitle">Progress Backup (JSON)</h3>
+      <p data-text="backupDesc"></p>
+      <div class="backup-actions">
+        <button id="exportJson" type="button" class="btn-secondary" data-text="exportJson">Export JSON</button>
+        <button id="importJson" type="button" class="btn-secondary" data-text="importJson">Import JSON</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="sql-sandbox.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sql-sandbox&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
