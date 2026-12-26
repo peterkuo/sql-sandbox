@@ -70,3 +70,11 @@ node tools/preview.mjs
 - 目前僅完成本機 `git commit`，**待 GH 發布員單線建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
 - Beta 轉正式版前：依規範執行 5 角色黑盒假人驗貨（Persona QA）並評估是否補齊其餘 16 語系題庫／工作區 UI 翻譯。
 - SQL 引擎為教學核心子集（未含視窗函數以外的進階 Postgres/Oracle 專有語法、遞迴 CTE `WITH RECURSIVE`、觸發器或索引效能分析）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T15:23:59.967Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/sql-sandbox（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/sql-sandbox/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs sql-sandbox --sync --queue` 投遞至 `webApps` 待合批收錄。
