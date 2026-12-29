@@ -2,7 +2,6 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { isAllowedPreviewFile } from './preview.mjs';
 
 const types = {
@@ -44,6 +43,9 @@ async function checkRemoteUrl(baseUrl) {
 
 async function attachListenerTracker(page) {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    window.__testCopies = [];
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.__testCopies.push(text); } } });
     window.__smokeWired = new WeakSet();
     const orig = EventTarget.prototype.addEventListener;
     EventTarget.prototype.addEventListener = function (type, listener, options) {
@@ -126,10 +128,11 @@ async function checkVisibilityAndReachability(page, failures, vpName) {
 }
 
 async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
-  const count = await page.locator('button:visible:not([disabled]):not([data-smoke-skip])').count();
+  const buttons = page.locator('button:visible:not([disabled]):not([data-smoke-skip]):not(#toastUndo)');
+  const count = await buttons.count();
   let checked = 0;
   for (let i = 0; i < count; i++) {
-    const btn = page.locator('button:visible:not([disabled]):not([data-smoke-skip])').nth(i);
+    const btn = buttons.nth(i);
     if (!(await btn.isVisible().catch(() => false))) continue;
     const info = await btn.evaluate(el => ({
       id: el.id || '',
@@ -148,6 +151,14 @@ async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
       storage: (() => { try { return JSON.stringify(localStorage); } catch { return ''; } })()
     }));
     try {
+      // Scroll first. Wait only if a temporary notification intercepts this button.
+      const covered = await btn.evaluate(el => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !el.closest('#toast') && !!hit?.closest('#toast');
+      });
+      if (covered) await page.locator('#toast').waitFor({ state: 'hidden', timeout: 6500 });
       await btn.click({ timeout: 2000 });
     } catch (err) {
       failures.push(`[${label}] UNCLICKABLE button #${info.id} ("${info.text}"): ${err.message.split('\n')[0]}`);
@@ -170,6 +181,11 @@ async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
     await page.evaluate(() => {
       for (const d of document.querySelectorAll('dialog[open]')) d.close();
     });
+    const undo = page.locator('#toastUndo');
+    if (await undo.isVisible()) {
+      await undo.click({ timeout: 2000 });
+      await undo.waitFor({ state: 'hidden', timeout: 5000 });
+    }
     checked++;
   }
   return checked;
@@ -265,12 +281,14 @@ async function runBrowserSmoke() {
     }
 
     const offlinePath = new URL('../offline.html', import.meta.url);
-    if (existsSync(offlinePath)) {
+    if (!existsSync(offlinePath)) failures.push('[offline] missing offline.html');
+    else {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await attachListenerTracker(page);
       page.on('console', msg => { if (msg.type() === 'error') failures.push(`[offline] console.error: ${msg.text()}`); });
       page.on('pageerror', err => failures.push(`[offline] pageerror: ${err.message}`));
-      await page.goto(pathToFileURL(offlinePath).href, { waitUntil: 'load' });
+      await page.goto(offlinePath.href, { waitUntil: 'load' });
+      if (page.url() !== offlinePath.href) failures.push('[offline] unexpected document URL');
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       if (overflow) failures.push('[offline] horizontal overflow detected');
       await checkVisibleButtonsLiveness(page, failures, 'offline-liveness');
